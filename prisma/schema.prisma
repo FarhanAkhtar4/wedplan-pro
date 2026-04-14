@@ -1,0 +1,115 @@
+// WEDPLAN PRO - SaaS Wedding Planner Platform
+// Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model - Wedding Planners
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  password     String     // Hashed password
+  role         String     @default("planner") // "admin" or "planner"
+  avatar       String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  // Relations
+  weddings     Wedding[]
+  clients      Client[]
+  vendors      Vendor[]
+  tasks        Task[]
+  
+  @@map("users")
+}
+
+// Wedding model - Core wedding events
+model Wedding {
+  id           String     @id @default(cuid())
+  title        String     // Wedding title/name
+  brideName    String     // Bride's name
+  groomName    String     // Groom's name
+  weddingDate  DateTime   // Wedding date and time
+  location     String?    // Venue location
+  guestCount   Int        @default(0)
+  budget       Float      @default(0)
+  notes        String?    // Additional notes
+  status       String     @default("active") // active, completed, cancelled
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  // Relations
+  userId       String     // Owner (planner)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clients      Client[]
+  tasks        Task[]
+  
+  @@map("weddings")
+}
+
+// Client model - Wedding clients
+model Client {
+  id             String     @id @default(cuid())
+  name           String     // Client name
+  email          String?    // Client email
+  phone          String?    // Client phone
+  relationship   String     @default("bride") // bride, groom, family, other
+  notes          String?    // Additional notes
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  
+  // Relations
+  userId         String     // Creator (planner)
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weddingId      String?    // Associated wedding
+  wedding        Wedding?   @relation(fields: [weddingId], references: [id], onDelete: SetNull)
+  
+  @@map("clients")
+}
+
+// Vendor model - Service providers
+model Vendor {
+  id           String     @id @default(cuid())
+  name         String     // Vendor name/business
+  category     String     // photographer, caterer, decorator, venue, makeup, other
+  email        String?    // Contact email
+  phone        String?    // Contact phone
+  website      String?    // Website URL
+  notes        String?    // Additional notes
+  rating       Int        @default(0) // 1-5 stars
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  // Relations
+  userId       String     // Creator (planner)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("vendors")
+}
+
+// Task model - Wedding tasks/timeline
+model Task {
+  id           String     @id @default(cuid())
+  title        String     // Task title
+  description  String?    // Task description
+  deadline     DateTime?  // Due date
+  status       String     @default("pending") // pending, in_progress, completed
+  priority     String     @default("medium") // low, medium, high
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  // Relations
+  userId       String     // Creator (planner)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weddingId    String?    // Associated wedding
+  wedding      Wedding?   @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  
+  @@map("tasks")
+}
